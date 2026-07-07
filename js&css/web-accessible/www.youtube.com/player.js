@@ -3071,3 +3071,67 @@ ImprovedTube.playerAutoContinueWatching = function () {
 		});
 	}
 };
+
+ImprovedTube.preventHomeNavigationOnPip = function() {
+	if (ImprovedTube._pipNavInterceptorInstalled) return;
+	ImprovedTube._pipNavInterceptorInstalled = true;
+
+	if (!this.storage.player_prevent_home_navigation_on_pip) return;
+
+	function isHomeNavigation(url) {
+		let target = null;
+		if (typeof url === 'string') {
+			try { target = new URL(url, window.location.origin); } catch (e) { return false; }
+		} else if (url && typeof url === 'object' && url.url) {
+			try { target = new URL(url.url, window.location.origin); } catch (e) { return false; }
+		}
+		if (!target) return false;
+		const path = target.pathname.replace(/\/$/, '');
+		return path === '' || path === '/feed';
+	}
+
+	function shouldBlock(url) {
+		return isHomeNavigation(url) && !!document.pictureInPictureElement;
+	}
+
+	const origPush = history.pushState;
+	history.pushState = function(state, title, url) {
+		if (shouldBlock(url)) {
+			console.log('ImprovedTube: Blocked home navigation via pushState while PiP active');
+			return;
+		}
+		return origPush.apply(this, arguments);
+	};
+
+	const origReplace = history.replaceState;
+	history.replaceState = function(state, title, url) {
+		if (shouldBlock(url)) {
+			console.log('ImprovedTube: Blocked home navigation via replaceState while PiP active');
+			return;
+		}
+	return origReplace.apply(this, arguments);
+	};
+
+	const origAssign = window.location.assign;
+	window.location.assign = function(url) {
+		if (shouldBlock(url)) {
+			console.log('ImprovedTube: Blocked home navigation via assign while PiP active');
+			return;
+	}
+	 return origAssign.call(window.location, url);
+	};
+
+	const origReplaceLoc = window.location.replace;
+	window.location.replace = function(url) {
+		if (shouldBlock(url)) {
+			console.log('ImprovedTube: Blocked home navigation via replace while PiP active');
+			return;
+		}
+		return origReplaceLoc.call(window.location, url);
+	};
+};
+
+document.addEventListener('yt-navigate-finish', function() {
+	ImprovedTube.preventHomeNavigationOnPip();
+});
+

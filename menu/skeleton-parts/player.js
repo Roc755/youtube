@@ -158,6 +158,12 @@ extension.skeleton.main.layers.section.player.on.click = {
 				}
 			}
 		},
+		player_prevent_home_on_pip: {
+			component: 'switch',
+			text: 'preventHomeNavigationOnPip',
+			storage: 'player_prevent_home_navigation_on_pip',
+			id: 'player_prevent_home_on_pip'
+		},
 		player_forced_volume: {
 			component: 'switch',
 			text: 'forcedVolume',
